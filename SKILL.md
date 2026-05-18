@@ -45,7 +45,7 @@ Before extracting the table, read the page to get the current week:
 ChromeRelayRead tabId=<id>
 ```
 
-Look for text like `2025-2026-2 第12周`. The semester and current week are needed to calculate the semester start date.
+Look for text like `2024-2025-2 第8周`. The semester and current week are needed to calculate the semester start date.
 
 ### Step 3: Extract the table data
 
@@ -89,13 +89,13 @@ Use ChromeRelayEval to get the full table structure:
 ```
 课程名 教师名 N-N(周)[节段] 教室
 ```
-Example: `ASIC设计原理及应用 林文亮 1-16(周)[03-04-05节] 4-302`
+Example: `高等数学 张教授 1-16(周)[01-02节] 教1-201`
 
 **Course cell variations to handle:**
 - Multiple courses in same cell separated by `---------------------`
-- Teacher change mid-semester: `王程 1-11(周) ... --------------------- 孙源 12-16(周) ...`
-- Experimental courses with `P` suffix: `微机原理与接口技术 P`
-- Complex week patterns: `1-8,10-16(周)` (skip week 9)
+- Teacher change mid-semester: `李老师 1-8(周) ... --------------------- 王老师 9-16(周) ...`
+- Experimental courses with `P` suffix: `大学物理实验 P`
+- Complex week patterns: `1-4,6-16(周)` (skip week 5)
 - Single week: `9(周)`
 
 ### Step 4: Parse the schedule
@@ -105,7 +105,7 @@ Parse each non-empty cell into courses. For each course:
 1. **Extract segments:**
    - Name: everything before the teacher name
    - Teacher: single name before week range
-   - Weeks: e.g., `1-16`, `1-8,10-16`, `9`
+   - Weeks: e.g., `1-16`, `1-4,6-16`, `5`
    - Periods: from `[XX-XX节]`, e.g., `[03-04-05节]` → periods 3-5
    - Location: after the period bracket
 
@@ -130,8 +130,8 @@ From the current date and week number, calculate Week 1's Monday:
 semesterStart = currentDate - (currentWeek - 1) * 7 days
 ```
 
-Example: If today is 2026-05-18 (Monday) and it's week 12:
-- Week 1 Monday = 2026-05-18 - 11*7 = 2026-03-02
+Example: If today is 2025-04-14 (Monday) and it's week 8:
+- Week 1 Monday = 2025-04-14 - 7*7 = 2025-02-24
 
 Calculate the first occurrence of each course:
 ```
@@ -161,13 +161,13 @@ RRULE:FREQ=WEEKLY;COUNT=16;BYDAY=TH
 EXDATE;TZID=Asia/Shanghai:{skipDate}T{startTime}00
 ```
 
-Example: `EXDATE;TZID=Asia/Shanghai:20260430T095000` for week 9 Thursday
+Example: `EXDATE;TZID=Asia/Shanghai:20250327T095000` for week 5 Thursday
 
 **Single-occurrence course (experiment, single week):**
 No RRULE, just DTSTART/DTEND.
 
 **Teacher change mid-semester:**
-Note the teacher change in DESCRIPTION: `王程(1-11周) / 孙源(12-16周)`
+Note the teacher change in DESCRIPTION: `李老师(1-8周) / 王老师(9-16周)`
 
 ### Step 7: ICS file boilerplate
 
@@ -216,8 +216,8 @@ Alternatively: send to self via WeChat/Email, then open on iPhone.
 
 ## Notes & Edge Cases
 
-- **Notes section (备注):** Row 15 may contain courses not in the grid (e.g., "通信原理实验 赵一超 3-6周"). Mention these to the user — they may be arranged separately.
+- **Notes section (备注):** Row 15 may contain courses not in the grid (e.g., "物理实验 赵老师 3-6周"). Mention these to the user — they may be arranged separately.
 - **Time slot table:** This file contains the definitive BUPT time slot mapping. Update if BUPT changes their schedule.
-- **Semester detection:** The academic calendar format is `YYYY-YYYY-N` where N is 1 (fall) or 2 (spring). Example: `2025-2026-2` = spring 2026.
+- **Semester detection:** The academic calendar format is `YYYY-YYYY-N` where N is 1 (fall) or 2 (spring). Example: `2024-2025-2` = spring 2025.
 - **Week 0 edge case:** Some BUPT pages count from week 0 (orientation week). If dates seem off by one week, adjust.
 - **Split cells:** Some courses span multiple time slot rows (e.g., 3-5节 appears across rows 3, 4, 5). The same course text repeats — the parser should deduplicate by course name + weekday + time.
